@@ -24,6 +24,8 @@ class _BookingFormPageState extends State<BookingFormPage> {
   String? _dateError;
   String? _policyError;
 
+  static const _fieldRadius = BorderRadius.all(Radius.circular(12));
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -73,6 +75,62 @@ class _BookingFormPageState extends State<BookingFormPage> {
     );
   }
 
+  Widget _sectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 12),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          color: Theme.of(context).colorScheme.primary,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  // Animations 2 and 3: the card colour follows the room type
+  // (AnimatedContainer) and the price pops in when it changes
+  // (AnimatedSwitcher with ScaleTransition).
+  Widget _priceCard() {
+    final scheme = Theme.of(context).colorScheme;
+    final total =
+        nightlyRate(_room) +
+        (_breakfast ? breakfastRatePerGuest * _guests.round() : 0);
+    final cardColor = switch (_room) {
+      RoomPreference.single => scheme.secondaryContainer,
+      RoomPreference.double => scheme.primaryContainer,
+      RoomPreference.family => scheme.tertiaryContainer,
+    };
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeInOut,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.payments_outlined),
+          const SizedBox(width: 12),
+          const Expanded(child: Text('Estimated price per night')),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            transitionBuilder: (Widget child, Animation<double> animation) =>
+                ScaleTransition(scale: animation, child: child),
+            child: Text(
+              'RM $total',
+              key: ValueKey<int>(total),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final checkIn = _checkIn;
@@ -93,11 +151,15 @@ class _BookingFormPageState extends State<BookingFormPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const _WelcomeBanner(),
+              const SizedBox(height: 16),
+              _sectionTitle('Your details'),
               TextFormField(
                 controller: _nameController,
                 decoration: const InputDecoration(
                   labelText: 'Guest name',
-                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.person_outline),
+                  border: OutlineInputBorder(borderRadius: _fieldRadius),
                 ),
                 validator: validateName,
               ),
@@ -107,13 +169,21 @@ class _BookingFormPageState extends State<BookingFormPage> {
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
                   labelText: 'Phone number',
-                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.phone_outlined),
+                  border: OutlineInputBorder(borderRadius: _fieldRadius),
                 ),
                 validator: validatePhone,
               ),
               const SizedBox(height: 16),
+              _sectionTitle('Your stay'),
               OutlinedButton.icon(
                 onPressed: _pickDate,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: _fieldRadius,
+                  ),
+                ),
                 icon: const Icon(Icons.calendar_month),
                 label: Text(
                   checkIn == null
@@ -163,9 +233,13 @@ class _BookingFormPageState extends State<BookingFormPage> {
               const SizedBox(height: 8),
               SwitchListTile(
                 title: const Text('Include breakfast'),
+                subtitle: const Text('RM $breakfastRatePerGuest per guest'),
                 value: _breakfast,
                 onChanged: (bool value) => setState(() => _breakfast = value),
               ),
+              const SizedBox(height: 8),
+              _priceCard(),
+              const SizedBox(height: 8),
               CheckboxListTile(
                 title: const Text('I accept the hotel policy'),
                 value: _accepted,
@@ -183,9 +257,84 @@ class _BookingFormPageState extends State<BookingFormPage> {
                   child: Text(policyError, style: errorStyle),
                 ),
               const SizedBox(height: 16),
-              FilledButton(onPressed: _submit, child: const Text('Reserve')),
+              FilledButton.icon(
+                onPressed: _submit,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: _fieldRadius,
+                  ),
+                ),
+                icon: const Icon(Icons.check_circle_outline),
+                label: const Text('Reserve'),
+              ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+// Animation 1: the banner fades in and slides up when the screen opens
+// (TweenAnimationBuilder).
+class _WelcomeBanner extends StatelessWidget {
+  const _WelcomeBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 700),
+      curve: Curves.easeOutCubic,
+      builder: (BuildContext context, double value, Widget? child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 24 * (1 - value)),
+            child: child,
+          ),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [scheme.primary, scheme.tertiary],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.hotel, size: 44, color: scheme.onPrimary),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Riverside Stay Kuching',
+                    style: textTheme.titleLarge?.copyWith(
+                      color: scheme.onPrimary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Book your room in under a minute',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: scheme.onPrimary.withValues(alpha: 0.9),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

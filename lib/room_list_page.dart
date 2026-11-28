@@ -29,6 +29,8 @@ class _RoomListPageState extends State<RoomListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     final guestText =
         '${widget.guests} ${widget.guests == 1 ? 'guest' : 'guests'}';
 
@@ -37,31 +39,63 @@ class _RoomListPageState extends State<RoomListPage> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Check-in ${widget.checkIn}',
-              style: Theme.of(context).textTheme.titleMedium,
+            // Visual change: stay summary card with icons
+            Card(
+              color: scheme.primaryContainer,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(Icons.event_available, color: scheme.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Check-in ${widget.checkIn}',
+                      style: textTheme.titleMedium,
+                    ),
+                    const Spacer(),
+                    Icon(Icons.people_outline, color: scheme.primary),
+                    const SizedBox(width: 4),
+                    Text(guestText, style: textTheme.titleMedium),
+                  ],
+                ),
+              ),
             ),
-            Text(guestText),
             const SizedBox(height: 16),
-            ExpansionPanelList(
-              expansionCallback: (int index, bool isExpanded) {
-                setState(() => _rooms[index].isExpanded = isExpanded);
-              },
-              children: _rooms.map<ExpansionPanel>((RoomType room) {
-                return ExpansionPanel(
-                  isExpanded: room.isExpanded,
-                  canTapOnHeader: true,
-                  headerBuilder: (BuildContext context, bool isExpanded) {
-                    return ListTile(
-                      leading: Icon(room.icon),
-                      title: Text(room.name),
-                    );
-                  },
-                  body: ListTile(title: Text(room.description)),
-                );
-              }).toList(),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: ExpansionPanelList(
+                expansionCallback: (int index, bool isExpanded) {
+                  setState(() => _rooms[index].isExpanded = isExpanded);
+                },
+                children: _rooms.map<ExpansionPanel>((RoomType room) {
+                  return ExpansionPanel(
+                    isExpanded: room.isExpanded,
+                    canTapOnHeader: true,
+                    headerBuilder: (BuildContext context, bool isExpanded) {
+                      // Visual change: icon badge and price on each header
+                      return ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: scheme.secondaryContainer,
+                          child: Icon(room.icon, color: scheme.secondary),
+                        ),
+                        title: Text(
+                          room.name,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(
+                          'From RM ${nightlyRate(room.preference)}',
+                        ),
+                      );
+                    },
+                    body: ListTile(title: Text(room.description)),
+                  );
+                }).toList(),
+              ),
             ),
           ],
         ),

@@ -2,6 +2,16 @@ import 'package:flutter/material.dart';
 
 enum RoomPreference { single, double, family }
 
+const int breakfastRatePerGuest = 25;
+
+int nightlyRate(RoomPreference room) {
+  return switch (room) {
+    RoomPreference.single => 120,
+    RoomPreference.double => 180,
+    RoomPreference.family => 260,
+  };
+}
+
 class RoomType {
   RoomType({
     required this.preference,
