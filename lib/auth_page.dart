@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'booking_form_page.dart';
+import 'reservation_repository.dart';
 import 'validators.dart';
 
 /// Turns a FirebaseAuthException code into a message the guest can read.
@@ -20,11 +21,15 @@ String authErrorMessage(String code) {
 }
 
 class AuthPage extends StatefulWidget {
-  const AuthPage({super.key, this.auth});
+  const AuthPage({super.key, this.auth, this.reservations});
 
   /// Leave null in the app to use FirebaseAuth.instance.
   /// Tests pass a MockFirebaseAuth.
   final FirebaseAuth? auth;
+
+  /// Leave null in the app to save to the real Firestore.
+  /// Tests pass a repository backed by FakeFirebaseFirestore.
+  final ReservationRepository? reservations;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
@@ -81,7 +86,12 @@ class _AuthPageState extends State<AuthPage> {
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute<void>(builder: (_) => BookingFormPage(auth: _auth)),
+        MaterialPageRoute<void>(
+          builder: (_) => BookingFormPage(
+            auth: _auth,
+            reservations: widget.reservations ?? ReservationRepository(),
+          ),
+        ),
       );
     } on FirebaseAuthException catch (e) {
       _fail(authErrorMessage(e.code));

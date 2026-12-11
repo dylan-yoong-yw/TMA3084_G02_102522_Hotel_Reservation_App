@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'auth_page.dart';
 import 'booking_form_page.dart';
 import 'firebase_options.dart';
+import 'reservation_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,7 +36,7 @@ class HotelApp extends StatelessWidget {
       // Signed out: start at Sign In. Signed in: go straight to the form.
       home: auth.currentUser == null
           ? const AuthPage()
-          : BookingFormPage(auth: auth),
+          : BookingFormPage(auth: auth, reservations: ReservationRepository()),
     );
   }
 }

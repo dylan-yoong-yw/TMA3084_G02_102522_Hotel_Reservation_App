@@ -2,15 +2,19 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'auth_page.dart';
+import 'reservation_repository.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
 import 'validators.dart';
 
 class BookingFormPage extends StatefulWidget {
-  const BookingFormPage({super.key, this.auth});
+  const BookingFormPage({super.key, this.auth, this.reservations});
 
   /// The signed-in FirebaseAuth. Tests can leave it null.
   final FirebaseAuth? auth;
+
+  /// Saves bookings to Firestore. When null (older tests), nothing is saved.
+  final ReservationRepository? reservations;
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -28,6 +32,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
   bool _accepted = false;
   String? _dateError;
   String? _policyError;
+  bool _saving = false;
 
   static const _fieldRadius = BorderRadius.all(Radius.circular(12));
 
@@ -44,7 +49,10 @@ class _BookingFormPageState extends State<BookingFormPage> {
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute<void>(builder: (_) => AuthPage(auth: widget.auth)),
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            AuthPage(auth: widget.auth, reservations: widget.reservations),
+      ),
     );
   }
 
@@ -63,7 +71,11 @@ class _BookingFormPageState extends State<BookingFormPage> {
     });
   }
 
-  void _submit() {
+  int get _total =>
+      nightlyRate(_room) +
+      (_breakfast ? breakfastRatePerGuest * _guests.round() : 0);
+
+  Future<void> _submit() async {
     final formIsValid = _formKey.currentState!.validate();
     final dateError = validateCheckIn(_checkIn);
     final policyError = validateAgreement(_accepted);
@@ -74,8 +86,37 @@ class _BookingFormPageState extends State<BookingFormPage> {
     if (!formIsValid || dateError != null || policyError != null) return;
 
     final guest = _nameController.text.trim();
+    final checkIn = _checkIn!;
+
+    final reservations = widget.reservations;
+    if (reservations != null) {
+      setState(() => _saving = true);
+      try {
+        final user = widget.auth?.currentUser;
+        await reservations.addReservation(
+          uid: user?.uid ?? '',
+          email: user?.email ?? '',
+          guestName: guest,
+          phone: _phoneController.text.trim(),
+          checkIn: checkIn,
+          guests: _guests.round(),
+          room: _room,
+          breakfast: _breakfast,
+          pricePerNight: _total,
+        );
+      } on FirebaseException {
+        _saveFailed();
+        return;
+      } catch (_) {
+        _saveFailed();
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _saving = false);
+    }
+
     final checkInText = MaterialLocalizations.of(context)
-        .formatShortDate(_checkIn!);
+        .formatShortDate(checkIn);
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text('Booking saved for $guest')));
     Navigator.push(
@@ -87,6 +128,14 @@ class _BookingFormPageState extends State<BookingFormPage> {
           checkIn: checkInText,
         ),
       ),
+    );
+  }
+
+  void _saveFailed() {
+    if (!mounted) return;
+    setState(() => _saving = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not save your booking. Try again.')),
     );
   }
 
@@ -108,9 +157,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
   // (AnimatedSwitcher with ScaleTransition).
   Widget _priceCard() {
     final scheme = Theme.of(context).colorScheme;
-    final total =
-        nightlyRate(_room) +
-        (_breakfast ? breakfastRatePerGuest * _guests.round() : 0);
+    final total = _total;
     final cardColor = switch (_room) {
       RoomPreference.single => scheme.secondaryContainer,
       RoomPreference.double => scheme.primaryContainer,
@@ -291,7 +338,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
                 ),
               const SizedBox(height: 16),
               FilledButton.icon(
-                onPressed: _submit,
+                onPressed: _saving ? null : _submit,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
                   shape: const RoundedRectangleBorder(
