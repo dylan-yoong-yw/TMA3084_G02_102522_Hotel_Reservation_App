@@ -1,20 +1,31 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'ai_screen.dart';
+import 'ai_service.dart';
 import 'auth_page.dart';
+import 'firebase_ai_service.dart';
 import 'reservation_repository.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
 import 'validators.dart';
 
 class BookingFormPage extends StatefulWidget {
-  const BookingFormPage({super.key, this.auth, this.reservations});
+  const BookingFormPage({
+    super.key,
+    this.auth,
+    this.reservations,
+    this.aiService,
+  });
 
   /// The signed-in FirebaseAuth. Tests can leave it null.
   final FirebaseAuth? auth;
 
   /// Saves bookings to Firestore. When null (older tests), nothing is saved.
   final ReservationRepository? reservations;
+
+  /// The AI used by Ask AI. When null, the app uses Gemini.
+  final AiService? aiService;
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -52,6 +63,16 @@ class _BookingFormPageState extends State<BookingFormPage> {
       MaterialPageRoute<void>(
         builder: (_) =>
             AuthPage(auth: widget.auth, reservations: widget.reservations),
+      ),
+    );
+  }
+
+  void _openAi() {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            AiScreen(service: widget.aiService ?? FirebaseAiService()),
       ),
     );
   }
@@ -208,6 +229,11 @@ class _BookingFormPageState extends State<BookingFormPage> {
       appBar: AppBar(
         title: const Text('Book a Room'),
         actions: [
+          IconButton(
+            tooltip: 'Ask AI',
+            icon: const Icon(Icons.auto_awesome),
+            onPressed: _openAi,
+          ),
           IconButton(
             tooltip: 'Logout',
             icon: const Icon(Icons.logout),
