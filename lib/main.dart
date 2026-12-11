@@ -1,6 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import 'auth_page.dart';
 import 'booking_form_page.dart';
 import 'firebase_options.dart';
 
@@ -16,6 +18,7 @@ class HotelApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF00695C));
+    final auth = FirebaseAuth.instance;
 
     return MaterialApp(
       title: 'Hotel Reservation',
@@ -29,7 +32,10 @@ class HotelApp extends StatelessWidget {
           foregroundColor: scheme.onPrimary,
         ),
       ),
-      home: const BookingFormPage(),
+      // Signed out: start at Sign In. Signed in: go straight to the form.
+      home: auth.currentUser == null
+          ? const AuthPage()
+          : BookingFormPage(auth: auth),
     );
   }
 }

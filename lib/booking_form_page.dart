@@ -1,11 +1,16 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'auth_page.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
 import 'validators.dart';
 
 class BookingFormPage extends StatefulWidget {
-  const BookingFormPage({super.key});
+  const BookingFormPage({super.key, this.auth});
+
+  /// The signed-in FirebaseAuth. Tests can leave it null.
+  final FirebaseAuth? auth;
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -31,6 +36,16 @@ class _BookingFormPageState extends State<BookingFormPage> {
     _nameController.dispose();
     _phoneController.dispose();
     super.dispose();
+  }
+
+  Future<void> _logout() async {
+    final auth = widget.auth ?? FirebaseAuth.instance;
+    await auth.signOut();
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(builder: (_) => AuthPage(auth: widget.auth)),
+    );
   }
 
   Future<void> _pickDate() async {
@@ -140,9 +155,19 @@ class _BookingFormPageState extends State<BookingFormPage> {
       color: Theme.of(context).colorScheme.error,
       fontSize: 12,
     );
+    final email = widget.auth?.currentUser?.email;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Book a Room')),
+      appBar: AppBar(
+        title: const Text('Book a Room'),
+        actions: [
+          IconButton(
+            tooltip: 'Logout',
+            icon: const Icon(Icons.logout),
+            onPressed: _logout,
+          ),
+        ],
+      ),
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -152,6 +177,14 @@ class _BookingFormPageState extends State<BookingFormPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const _WelcomeBanner(),
+              if (email != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Signed in as $email',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               const SizedBox(height: 16),
               _sectionTitle('Your details'),
               TextFormField(

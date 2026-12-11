@@ -56,7 +56,6 @@ class DefaultFirebaseOptions {
     projectId: 'tma3084-hotel-102522',
     storageBucket: 'tma3084-hotel-102522.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBp-uKQxL1Wazbg-7OmlSKh4xnxofUn-8I',
     appId: '1:349104512459:ios:db84951d10225e65c9ea4e',
@@ -65,7 +64,6 @@ class DefaultFirebaseOptions {
     storageBucket: 'tma3084-hotel-102522.firebasestorage.app',
     iosBundleId: 'com.example.hotelReservationApp',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyBp-uKQxL1Wazbg-7OmlSKh4xnxofUn-8I',
     appId: '1:349104512459:ios:db84951d10225e65c9ea4e',

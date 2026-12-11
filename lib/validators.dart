@@ -31,3 +31,17 @@ String? validateAgreement(bool accepted) {
   if (!accepted) return 'Please accept the hotel policy';
   return null;
 }
+
+String? validatePassword(String? value) {
+  final password = value ?? '';
+  if (password.isEmpty) return 'Please enter a password';
+  if (password.length < 6) return 'Password must have at least 6 characters';
+  return null;
+}
+
+String? validateConfirmPassword(String? value, String password) {
+  final confirm = value ?? '';
+  if (confirm.isEmpty) return 'Please confirm your password';
+  if (confirm != password) return 'Passwords do not match';
+  return null;
+}
