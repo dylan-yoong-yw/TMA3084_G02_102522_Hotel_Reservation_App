@@ -82,11 +82,15 @@ class _HotelMapPageState extends State<HotelMapPage> {
       _show('Turn on location services to use Locate me.');
       return;
     }
-    if (lat == null || lng == null) {
-      // TODO(Vibe Coding Task 8): tell the user that location permission
-      // is off. For now the button does nothing when permission is denied.
+    if (result.status == LocationStatus.denied ||
+        result.status == LocationStatus.deniedForever) {
+      _show(
+        'Location permission is off. '
+        'Allow it in Settings to find the nearest hotel.',
+      );
       return;
     }
+    if (lat == null || lng == null) return;
 
     final here = LatLng(lat, lng);
     setState(() => _user = here);
