@@ -5,6 +5,10 @@ import 'ai_screen.dart';
 import 'ai_service.dart';
 import 'auth_page.dart';
 import 'firebase_ai_service.dart';
+import 'hotel_map_page.dart';
+import 'hotel_repository.dart';
+import 'location_service.dart';
+import 'map_config.dart';
 import 'reservation_repository.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
@@ -16,6 +20,8 @@ class BookingFormPage extends StatefulWidget {
     this.auth,
     this.reservations,
     this.aiService,
+    this.hotels,
+    this.location,
   });
 
   /// The signed-in FirebaseAuth. Tests can leave it null.
@@ -26,6 +32,11 @@ class BookingFormPage extends StatefulWidget {
 
   /// The AI used by Ask AI. When null, the app uses Gemini.
   final AiService? aiService;
+
+  /// Hotels and GPS for the map. When null, the app uses Firestore and
+  /// the real GPS. Tests pass fakes.
+  final HotelRepository? hotels;
+  final LocationService? location;
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -63,6 +74,19 @@ class _BookingFormPageState extends State<BookingFormPage> {
       MaterialPageRoute<void>(
         builder: (_) =>
             AuthPage(auth: widget.auth, reservations: widget.reservations),
+      ),
+    );
+  }
+
+  void _openMap() {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => HotelMapPage(
+          hotels: widget.hotels ?? HotelRepository(),
+          location: widget.location ?? GeolocatorLocationService(),
+          tileKey: mapTilerKey,
+        ),
       ),
     );
   }
@@ -229,6 +253,11 @@ class _BookingFormPageState extends State<BookingFormPage> {
       appBar: AppBar(
         title: const Text('Book a Room'),
         actions: [
+          IconButton(
+            tooltip: 'Hotel map',
+            icon: const Icon(Icons.map_outlined),
+            onPressed: _openMap,
+          ),
           IconButton(
             tooltip: 'Ask AI',
             icon: const Icon(Icons.auto_awesome),
