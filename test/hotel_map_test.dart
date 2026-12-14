@@ -134,6 +134,29 @@ void main() {
     );
   });
 
+  for (final status in [LocationStatus.denied, LocationStatus.deniedForever]) {
+    testWidgets('Locate me explains when permission is ${status.name}', (
+      tester,
+    ) async {
+      final location = FakeLocationService(LocationResult.failed(status));
+      await pumpMap(tester, hotels: await fakeHotels(), location: location);
+
+      await tester.tap(find.byTooltip('Locate me'));
+      await tester.pumpAndSettle();
+
+      expect(location.calls, 1);
+      expect(
+        find.text(
+          'Location permission is off. '
+          'Allow it in Settings to find the nearest hotel.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('You are here'), findsNothing);
+      expect(find.text('2 hotels near FCSIT'), findsOneWidget);
+    });
+  }
+
   testWidgets('a failed hotel load shows a message', (tester) async {
     await pumpMap(tester, hotels: FailingHotels());
 
